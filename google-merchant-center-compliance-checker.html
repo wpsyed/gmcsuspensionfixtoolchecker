@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Merchant Center Compliance Checker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; background-attachment: fixed; }
+        .glass { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .glass-strong { background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.25); }
+        .checkbox-custom { appearance: none; width: 24px; height: 24px; border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 6px; background: rgba(255, 255, 255, 0.1); cursor: pointer; position: relative; transition: all 0.3s ease; }
+        .checkbox-custom:checked { background: linear-gradient(135deg, #10b981, #059669); border-color: #10b981; }
+        .checkbox-custom:checked::after { content: '✓'; position: absolute; color: white; font-size: 16px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .section-card { transition: all 0.3s ease; }
+        .section-card:hover { transform: translateY(-2px); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2); }
+        .progress-bar { height: 8px; background: rgba(255, 255, 255, 0.2); border-radius: 999px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 999px; transition: width 0.5s ease; position: relative; overflow: hidden; }
+        .progress-fill::after { content: ''; position: absolute; top: 0; left: 0; bottom: 0; right: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); animation: shimmer 2s infinite; }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge-critical { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge-important { background: rgba(251, 146, 60, 0.2); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.3); }
+        .badge-recommended { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .section-header { cursor: pointer; user-select: none; }
+        .collapse-icon { transition: transform 0.3s ease; }
+        .collapsed .collapse-icon { transform: rotate(-90deg); }
+        .section-content { max-height: 2000px; overflow: hidden; transition: max-height 0.5s ease, opacity 0.3s ease; }
+        .collapsed .section-content { max-height: 0; opacity: 0; }
+        .stat-card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 16px; padding: 20px; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .floating { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+        .glow-text { text-shadow: 0 0 20px rgba(255, 255, 255, 0.5); }
+        @media print { body { background: white; } .glass, .glass-strong { background: white; border: 1px solid #e5e7eb; } .no-print { display: none; } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="glass-strong rounded-3xl p-8 md:p-12 mb-8 text-white">
+            <div class="flex items-start justify-between mb-6">
+                <div class="flex-1">
+                    <div class="inline-block mb-4">
+                        <span class="badge" style="background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3);">Google Partner Certified Tool</span>
+                    </div>
+                    <h1 class="text-4xl md:text-6xl font-bold mb-4 glow-text">Google Merchant Center</h1>
+                    <h2 class="text-3xl md:text-4xl font-bold mb-4">Compliance Checker</h2>
+                    <p class="text-lg md:text-xl opacity-90 max-w-3xl">Complete pre-review checklist for account suspension recovery and misrepresentation appeals. Ensure 100% compliance before submitting your review request.</p>
+                </div>
+            </div>
+
+            <!-- Progress Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="stat-card"><div class="text-sm opacity-75 mb-1">Total Items</div><div class="text-3xl font-bold" id="totalItems">0</div></div>
+                <div class="stat-card"><div class="text-sm opacity-75 mb-1">Completed</div><div class="text-3xl font-bold text-green-300" id="completedItems">0</div></div>
+                <div class="stat-card"><div class="text-sm opacity-75 mb-1">Remaining</div><div class="text-3xl font-bold text-orange-300" id="remainingItems">0</div></div>
+                <div class="stat-card"><div class="text-sm opacity-75 mb-1">Progress</div><div class="text-3xl font-bold" id="progressPercent">0%</div></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div></div>
+        </div>
+
+        <!-- Alert Box -->
+        <div class="glass rounded-2xl p-6 mb-8 border-l-4 border-yellow-400">
+            <div class="flex items-start">
+                <svg class="w-6 h-6 text-yellow-300 mr-3 flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div class="text-white"><h3 class="font-bold text-lg mb-2">⚠️ Critical: Complete ALL Items Before Requesting Review</h3><p class="opacity-90">Submitting an incomplete review request may result in permanent account suspension. This checklist covers all Google Merchant Center policies and requirements.</p></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-4 mb-8 no-print">
+            <button onclick="expandAll()" class="glass px-6 py-3 rounded-xl text-white font-semibold hover:bg-white hover:bg-opacity-20 transition">Expand All</button>
+            <button onclick="collapseAll()" class="glass px-6 py-3 rounded-xl text-white font-semibold hover:bg-white hover:bg-opacity-20 transition">Collapse All</button>
+            <button onclick="resetAll()" class="glass px-6 py-3 rounded-xl text-white font-semibold hover:bg-white hover:bg-opacity-20 transition">Reset All</button>
+            <button onclick="window.print()" class="glass px-6 py-3 rounded-xl text-white font-semibold hover:bg-white hover:bg-opacity-20 transition">Print Checklist</button>
+            <button onclick="exportProgress()" class="glass px-6 py-3 rounded-xl text-white font-semibold hover:bg-white hover:bg-opacity-20 transition">Export Progress</button>
+        </div>
+<div class='space-y-6'>
+
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">🏢</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Business Information & Verification</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Critical business details and identity verification</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Complete Business Address</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Physical business address displayed on website (not PO Box). Must match Merchant Center business information.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Street address, city, state/province, postal code, country</li>
+                <li>• Visible in footer or contact page</li>
+                <li>• Matches Google Business Profile (if applicable)</li>
+                <li>• No virtual office addresses unless verified</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Business Identity Verification</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Complete business verification process in Google Merchant Center.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Business name verification completed</li>
+                <li>• Website ownership verified</li>
+                <li>• Phone number verification completed</li>
+                <li>• Government-issued business documents submitted (if required)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Business Registration Information</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Legal business entity information clearly displayed or available.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Business registration number (if applicable)</li>
+                <li>• Tax ID or VAT number (for EU/UK businesses)</li>
+                <li>• Terms of service mention legal entity</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Operating Hours</h4>
+                                <span class="badge badge-recommended">Recommended</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Business hours or customer service availability clearly stated.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Business hours displayed on website</li>
+                <li>• Time zone specified</li>
+                <li>• Holiday hours mentioned (if applicable)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">📞</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Contact Information</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Phone numbers, email, and contact accessibility</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Working Phone Number - Header</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Clickable phone number in website header (visible on all pages).</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Phone number is clickable (tel: link)</li>
+                <li>• Includes country code</li>
+                <li>• Answers customer inquiries (test it!)</li>
+                <li>• Consistent across all pages</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Working Phone Number - Footer</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Clickable phone number in website footer (visible on all pages).</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Phone number is clickable (tel: link)</li>
+                <li>• Matches header phone number</li>
+                <li>• Visible and accessible</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Phone Number on Contact Page</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Contact page displays all contact methods including phone.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Dedicated contact us page exists</li>
+                <li>• Phone number prominently displayed</li>
+                <li>• Available business hours mentioned</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Working Email Address</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Professional business email address (not generic Gmail/Yahoo).</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Email uses business domain (@yourbusiness.com)</li>
+                <li>• Email is clickable (mailto: link)</li>
+                <li>• Email is monitored and responds to inquiries</li>
+                <li>• Visible in header, footer, and contact page</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Contact Form Functionality</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Working contact form that delivers messages.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Form submits successfully</li>
+                <li>• Confirmation message displayed after submission</li>
+                <li>• Email notifications working</li>
+                <li>• Test form yourself before review request</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Multiple Contact Methods Available</h4>
+                                <span class="badge badge-recommended">Recommended</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Provide multiple ways for customers to reach you.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Phone, email, and contact form all working</li>
+                <li>• Live chat (optional but recommended)</li>
+                <li>• Social media links (optional)</li>
+                <li>• Response time expectations set</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">📋</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Essential Policies & Legal Pages</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Required policy pages and legal disclosures</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Return & Refund Policy</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Clear, comprehensive return and refund policy page.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Dedicated return/refund policy page exists</li>
+                <li>• Return window specified (e.g., 30 days)</li>
+                <li>• Refund process clearly explained</li>
+                <li>• Return conditions stated (original packaging, tags, etc.)</li>
+                <li>• Who pays return shipping costs</li>
+                <li>• Refund timeline specified</li>
+                <li>• Link in footer and checkout</li>
+                <li>• No contradictory statements</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Shipping Policy</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Detailed shipping information and delivery expectations.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Shipping policy page exists</li>
+                <li>• Shipping costs clearly stated or calculator provided</li>
+                <li>• Estimated delivery times specified</li>
+                <li>• Countries/regions served listed</li>
+                <li>• Tracking information availability mentioned</li>
+                <li>• Link in footer and checkout</li>
+                <li>• Matches shipping settings in Merchant Center</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Privacy Policy</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Comprehensive privacy policy compliant with regulations.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Privacy policy page exists</li>
+                <li>• Data collection practices explained</li>
+                <li>• Cookie usage disclosed</li>
+                <li>• Third-party sharing policies</li>
+                <li>• User rights explained (GDPR/CCPA if applicable)</li>
+                <li>• Contact for privacy concerns</li>
+                <li>• Link in footer (easily accessible)</li>
+                <li>• Last updated date shown</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Terms of Service / Terms & Conditions</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Legal terms governing use of website and purchases.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Terms of service page exists</li>
+                <li>• User responsibilities outlined</li>
+                <li>• Limitation of liability</li>
+                <li>• Dispute resolution process</li>
+                <li>• Governing law specified</li>
+                <li>• Link in footer</li>
+                <li>• Business entity name mentioned</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">About Us Page</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Information about your business and mission.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• About us page exists</li>
+                <li>• Company history or background</li>
+                <li>• Business values and mission</li>
+                <li>• Team information (optional but recommended)</li>
+                <li>• Physical location mentioned</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Payment & Security Information</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Clear information about payment methods and security.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Accepted payment methods listed</li>
+                <li>• Payment security measures disclosed</li>
+                <li>• SSL certificate active (https://)</li>
+                <li>• Trust badges displayed (if applicable)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">🧭</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Website Structure & Navigation</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Site architecture, menus, and user experience</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-important mr-3">Important</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Clear Header Navigation Menu</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Main navigation menu is visible and functional.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Navigation menu in header on all pages</li>
+                <li>• Links to main product categories</li>
+                <li>• All links working (no 404 errors)</li>
+                <li>• Mobile-responsive menu</li>
+                <li>• Logical organization</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Footer Navigation</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Comprehensive footer with links to all important pages.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Footer visible on all pages</li>
+                <li>• Links to: About, Contact, Shipping, Returns, Privacy, Terms</li>
+                <li>• Contact information in footer</li>
+                <li>• Copyright notice</li>
+                <li>• Business address displayed</li>
+                <li>• All links functional</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Mobile Responsiveness</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website works perfectly on mobile devices.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Mobile-friendly design (test on phone)</li>
+                <li>• Text readable without zooming</li>
+                <li>• Buttons easily clickable</li>
+                <li>• Forms work on mobile</li>
+                <li>• Images load properly</li>
+                <li>• Pass Google Mobile-Friendly Test</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Placeholder Text or Lorem Ipsum</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">All content is final and professional - no dummy text.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No 'Lorem ipsum' anywhere on site</li>
+                <li>• No placeholder images or text</li>
+                <li>• All content is real and relevant</li>
+                <li>• Test text removed from policies</li>
+                <li>• Check ALL pages including hidden ones</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">🛍️</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Product Pages & Content Quality</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Product information, images, and descriptions</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">High-Quality Product Images</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Professional product images on all product pages.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• High resolution images (min 800x800px recommended)</li>
+                <li>• Multiple angles/views provided</li>
+                <li>• No watermarks or promotional text on images</li>
+                <li>• Images match actual product (no stock photos unless legitimate)</li>
+                <li>• No placeholder images</li>
+                <li>• White or clean background preferred</li>
+                <li>• Images load quickly (optimized file size)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Detailed Product Descriptions</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Complete, accurate product information for every listing.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Comprehensive description (not just bullet points)</li>
+                <li>• Key features and specifications</li>
+                <li>• Materials, dimensions, weight</li>
+                <li>• Care instructions (if applicable)</li>
+                <li>• Original content (not copied from competitors)</li>
+                <li>• Accurate representation of product</li>
+                <li>• No excessive keyword stuffing</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Accurate Pricing Information</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Clear, accurate pricing with no hidden fees until checkout.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Price displayed clearly on product page</li>
+                <li>• Currency symbol shown</li>
+                <li>• Sale prices clearly marked (if applicable)</li>
+                <li>• Original price shown with strikethrough (for sales)</li>
+                <li>• No misleading 'starting from' prices</li>
+                <li>• Tax and shipping mentioned (or calculated at checkout)</li>
+                <li>• Matches price in Merchant Center feed</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Add to Cart Functionality</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">'Add to Cart' button works correctly on all products.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Button clearly visible and labeled</li>
+                <li>• Adds product to cart successfully</li>
+                <li>• Confirmation displayed after adding</li>
+                <li>• Cart icon updates with quantity</li>
+                <li>• Test on multiple products</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Prohibited Products</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Ensure no prohibited or restricted products are listed.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No counterfeit goods</li>
+                <li>• No dangerous products (weapons, explosives)</li>
+                <li>• No products that enable dishonest behavior</li>
+                <li>• Comply with Google Shopping policies</li>
+                <li>• Age-restricted products properly labeled</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">🛒</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Shopping Cart & Checkout Process</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Cart functionality and secure checkout flow</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Working Shopping Cart</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Cart page displays all added items correctly.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Cart page accessible from header/icon</li>
+                <li>• Shows all added products</li>
+                <li>• Product images and names displayed</li>
+                <li>• Quantity can be updated</li>
+                <li>• Items can be removed</li>
+                <li>• Subtotal calculated correctly</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Secure Checkout Process</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Checkout is secure, functional, and user-friendly.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• SSL certificate active (https:// throughout checkout)</li>
+                <li>• 'Proceed to Checkout' button works</li>
+                <li>• Guest checkout option available</li>
+                <li>• Multi-step checkout is clear and logical</li>
+                <li>• Progress indicator shown (if multi-step)</li>
+                <li>• Can go back to edit cart</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Payment Methods Clearly Displayed</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">All accepted payment methods visible during checkout.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Payment method icons shown</li>
+                <li>• Credit/debit cards accepted (specify which)</li>
+                <li>• PayPal or other methods (if offered)</li>
+                <li>• Payment gateway is reputable and secure</li>
+                <li>• Test payment process yourself</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Order Summary & Total Cost</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Complete cost breakdown before final purchase.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Itemized order summary shown</li>
+                <li>• Subtotal clearly displayed</li>
+                <li>• Shipping cost shown (or calculated)</li>
+                <li>• Tax calculated (if applicable)</li>
+                <li>• Grand total prominently displayed</li>
+                <li>• No hidden fees</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Test Complete Purchase Flow</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Actually test the entire checkout process yourself.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Add product to cart → works</li>
+                <li>• View cart → works</li>
+                <li>• Proceed to checkout → works</li>
+                <li>• Fill in details → validates properly</li>
+                <li>• Complete test purchase → processes successfully</li>
+                <li>• Receive confirmation email → delivered</li>
+                <li>• Test on both desktop and mobile</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">🔗</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">URL Structure & Redirects</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Domain integrity and redirect practices</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Misleading URLs</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website URL accurately represents your business.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Domain name relates to business/brand</li>
+                <li>• No URL that impersonates another brand</li>
+                <li>• No deceptive domain extensions</li>
+                <li>• URL matches business name (or is clearly branded)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Cloaking or Deceptive Redirects</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website shows same content to Google and users.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No cloaking (showing different content to Googlebot)</li>
+                <li>• No sneaky redirects to different domains</li>
+                <li>• Landing page matches ad destination (if running ads)</li>
+                <li>• Product URLs in feed match actual product pages</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Proper HTTPS Implementation</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Entire website is secured with SSL certificate.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Valid SSL certificate installed</li>
+                <li>• All pages use https:// (not http://)</li>
+                <li>• No mixed content warnings</li>
+                <li>• Padlock icon visible in browser</li>
+                <li>• Auto-redirect from http to https</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Broken Links or 404 Errors</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">All internal and external links work correctly.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No 404 error pages from navigation</li>
+                <li>• Footer links all working</li>
+                <li>• Product links functional</li>
+                <li>• Category pages accessible</li>
+                <li>• Use broken link checker tool</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">⚙️</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Merchant Center Settings & Feed Quality</h3>
+                        <p class="text-sm text-gray-200 opacity-75">GMC configuration and product data feed</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Complete Business Information in GMC</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">All business details filled out in Merchant Center settings.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Business name matches website</li>
+                <li>• Contact email verified and monitored</li>
+                <li>• Phone number verified</li>
+                <li>• Business address complete and accurate</li>
+                <li>• Customer service email and phone listed</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Website Claim & Verification</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website ownership verified in Merchant Center.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Website claimed in GMC</li>
+                <li>• Verification method completed (HTML tag, DNS, GA, or GTM)</li>
+                <li>• Verification status shows 'Verified'</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Accurate Shipping Settings</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Shipping configuration matches website policies.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Shipping rates configured in GMC</li>
+                <li>• Countries/regions match where you ship</li>
+                <li>• Delivery times match website promises</li>
+                <li>• Flat rate or carrier-calculated shipping set up</li>
+                <li>• Free shipping threshold (if offered)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Product Feed Quality - No Errors</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Product feed processes without critical errors.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Feed status shows 'Active' (not 'Rejected')</li>
+                <li>• Zero critical errors in Diagnostics</li>
+                <li>• Feed uploads successfully</li>
+                <li>• Products are approved (check Diagnostics tab)</li>
+                <li>• Fix all errors before requesting review</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Required Product Attributes Complete</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">All mandatory product data fields are filled correctly.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• ID (unique product identifier)</li>
+                <li>• Title (product name)</li>
+                <li>• Description (detailed product info)</li>
+                <li>• Link (URL to product page)</li>
+                <li>• Image link (main product image URL)</li>
+                <li>• Availability (in stock, out of stock, preorder)</li>
+                <li>• Price (accurate current price)</li>
+                <li>• Brand (manufacturer or brand name)</li>
+                <li>• GTIN, MPN, or brand+identifier</li>
+                <li>• Condition (new, refurbished, used)</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Product Data Matches Website</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Feed data is identical to what's on your website.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Product titles match website exactly</li>
+                <li>• Prices match website prices</li>
+                <li>• Images are the same as website</li>
+                <li>• Availability status matches</li>
+                <li>• Product URLs lead to correct pages</li>
+                <li>• Check random sample of products manually</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">⚠️</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Content & Compliance Issues</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Policy violations and misrepresentation checks</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Misrepresentation of Business</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Business is accurately represented throughout website.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Business name is consistent everywhere</li>
+                <li>• No false claims about certifications or affiliations</li>
+                <li>• No fake testimonials or reviews</li>
+                <li>• Real business address (not mailbox service)</li>
+                <li>• No impersonation of other brands</li>
+                <li>• Transparent about business model</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Counterfeit or Unauthorized Products</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">All products are authentic and legally sold.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No counterfeit brand-name items</li>
+                <li>• No replicas marked as authentic</li>
+                <li>• Authorized to sell branded products (if applicable)</li>
+                <li>• No trademark violations in titles or descriptions</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Deceptive Pricing Practices</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Pricing is transparent and honest.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No fake 'sale' prices (inflated original prices)</li>
+                <li>• Sale prices are genuine discounts</li>
+                <li>• No hidden fees until checkout</li>
+                <li>• Price in feed matches website</li>
+                <li>• Currency correctly specified</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">No Inappropriate Content</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website is family-friendly and appropriate.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• No adult/sexual content (unless compliant adult merchant)</li>
+                <li>• No violent or graphic imagery</li>
+                <li>• No hate speech or discriminatory content</li>
+                <li>• No profanity in product titles/descriptions</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Accurate Product Representations</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Products accurately described and not misleading.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Product images match actual items</li>
+                <li>• Descriptions are truthful and complete</li>
+                <li>• No exaggerated claims</li>
+                <li>• Condition accurately stated</li>
+                <li>• Size/dimensions clearly stated</li>
+                <li>• No bait-and-switch tactics</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">⚡</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Technical Performance & User Experience</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Site speed, functionality, and usability</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-important mr-3">Important</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Fast Page Load Speed</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website loads quickly for good user experience.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Homepage loads in under 3 seconds</li>
+                <li>• Product pages load quickly</li>
+                <li>• Images optimized (compressed)</li>
+                <li>• Test with PageSpeed Insights or GTmetrix</li>
+                <li>• Mobile load times acceptable</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Browser Compatibility</h4>
+                                <span class="badge badge-recommended">Recommended</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website works across different browsers.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Test on Chrome, Firefox, Safari, Edge</li>
+                <li>• All features work in major browsers</li>
+                <li>• Layout doesn't break</li>
+                <li>• Forms submit correctly</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Professional Design & Credibility</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Website looks professional and trustworthy.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Clean, modern design</li>
+                <li>• Consistent branding throughout</li>
+                <li>• No typos or grammar errors</li>
+                <li>• Professional logo and imagery</li>
+                <li>• Trust signals present (SSL, payment icons, testimonials)</li>
+                <li>• Not a template left unchanged</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <div class="section-card glass-strong rounded-2xl overflow-hidden">
+            <div class="section-header p-6 flex items-center justify-between" onclick="toggleSection(this)">
+                <div class="flex items-center flex-1">
+                    <span class="text-3xl mr-4">✅</span>
+                    <div>
+                        <h3 class="text-2xl font-bold text-white mb-1">Final Pre-Submission Checklist</h3>
+                        <p class="text-sm text-gray-200 opacity-75">Last verification steps before requesting review</p>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="badge badge-critical mr-3">Critical</span>
+                    <svg class="collapse-icon w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="section-content px-6 pb-6">
+                <div class="space-y-4">
+        
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Read Google's Merchant Center Policies</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Understand all Google Merchant Center policies before submitting.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Shopping ads policies reviewed</li>
+                <li>• Website requirements understood</li>
+                <li>• Misrepresentation policy reviewed</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Test Website as a Customer</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Experience your website from customer perspective.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Browse site like a new visitor</li>
+                <li>• Try to find contact information easily</li>
+                <li>• Read all policies - are they clear?</li>
+                <li>• Complete a test purchase</li>
+                <li>• Check on mobile device</li>
+                <li>• Ask friend/family for feedback</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Review Suspension Notification</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Understand specific reasons for your account suspension.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Read suspension email carefully</li>
+                <li>• Note specific policy violations mentioned</li>
+                <li>• Address each violation specifically</li>
+                <li>• Don't ignore any issues mentioned</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Document All Changes Made</h4>
+                                <span class="badge badge-important">Important</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Keep record of improvements for appeal.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• List all changes made to website</li>
+                <li>• Screenshot before/after (if applicable)</li>
+                <li>• Note policy updates</li>
+                <li>• Record contact information additions</li>
+                <li>• Prepare clear explanation for review team</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">Write Clear Appeal Explanation</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Prepare honest, detailed explanation for Google.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• Acknowledge the issues identified</li>
+                <li>• Explain specific changes made</li>
+                <li>• Be honest and professional</li>
+                <li>• Keep it concise but complete</li>
+                <li>• Show understanding of policies</li>
+                <li>• Don't make excuses or blame Google</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                    <div class="glass rounded-xl p-5 flex items-start hover:bg-white hover:bg-opacity-10 transition">
+                        <input type="checkbox" class="checkbox-custom mt-1 flex-shrink-0" onchange="updateProgress()">
+                        <div class="ml-4 text-white flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-semibold text-lg">100% Complete - Ready for Review Request</h4>
+                                <span class="badge badge-critical">Critical</span>
+                            </div>
+                            <p class="text-sm opacity-90 mb-2">Only submit when everything above is completed.</p>
+                            <ul class="text-sm opacity-75 space-y-1 ml-4">
+                            <li>• All checklist items are checked</li>
+                <li>• Website is fully compliant</li>
+                <li>• Merchant Center settings correct</li>
+                <li>• Feed has no errors</li>
+                <li>• You're confident in compliance</li>
+                <li>• Appeal explanation prepared</li>
+
+                            </ul>
+                        </div>
+                    </div>
+            
+                </div>
+            </div>
+        </div>
+        
+        <!-- Success Message -->
+        <div id="successMessage" class="glass-strong rounded-2xl p-8 mb-8 border-l-4 border-green-400 hidden">
+            <div class="flex items-start">
+                <svg class="w-8 h-8 text-green-300 mr-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div class="text-white">
+                    <h3 class="font-bold text-2xl mb-2">🎉 Congratulations!</h3>
+                    <p class="text-lg opacity-90 mb-4">You've completed all items in the checklist. Your website appears to be compliant with Google Merchant Center policies.</p>
+                    <div class="glass rounded-xl p-4 mt-4">
+                        <p class="font-semibold mb-2">Next Steps:</p>
+                        <ol class="list-decimal ml-5 space-y-1 opacity-90">
+                            <li>Log into Google Merchant Center</li>
+                            <li>Navigate to your account suspension notice</li>
+                            <li>Click "Request Review"</li>
+                            <li>Provide your detailed explanation of changes made</li>
+                            <li>Wait for Google's response (typically 3-7 business days)</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer / Creator Credit -->
+        <div class="glass-strong rounded-2xl p-8 text-white text-center">
+            <div class="mb-6">
+                <h3 class="text-2xl font-bold mb-2">Need Professional Help?</h3>
+                <p class="opacity-90 mb-4">If you're struggling with account suspension or need expert assistance with Google Merchant Center compliance, I can help.</p>
+            </div>
+            
+            <div class="flex flex-col md:flex-row items-center justify-center gap-6 mb-6">
+                <div class="flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z"/>
+                    </svg>
+                    <span class="font-semibold">Connect on Facebook</span>
+                </div>
+                <div class="flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                    </svg>
+                    <span class="font-semibold">Hire on Upwork</span>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <a href="https://www.facebook.com/profile.php?id=100006514723692" target="_blank" rel="noopener" class="block glass rounded-xl p-4 hover:bg-white hover:bg-opacity-20 transition">
+                    <div class="font-bold text-lg mb-1">Facebook Profile</div>
+                    <div class="text-sm opacity-75 mono">facebook.com/profile.php?id=100006514723692</div>
+                </a>
+                <div class="block glass rounded-xl p-4">
+                    <div class="font-bold text-lg mb-1">Upwork Profile</div>
+                    <div class="text-sm opacity-75">(Please add your Upwork profile URL here)</div>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-white border-opacity-20">
+                <p class="text-sm opacity-75">© 2026 Google Merchant Center Compliance Checker</p>
+                <p class="text-sm opacity-75 mt-1">Certified Google Partner Tool | Created to Help Merchants Recover Suspended Accounts</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Progress tracking
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('.checkbox-custom');
+            const total = checkboxes.length;
+            const checked = document.querySelectorAll('.checkbox-custom:checked').length;
+            const remaining = total - checked;
+            const percentage = Math.round((checked / total) * 100);
+
+            document.getElementById('totalItems').textContent = total;
+            document.getElementById('completedItems').textContent = checked;
+            document.getElementById('remainingItems').textContent = remaining;
+            document.getElementById('progressPercent').textContent = percentage + '%';
+            document.getElementById('progressBar').style.width = percentage + '%';
+
+            // Show success message if 100% complete
+            if (percentage === 100) {
+                document.getElementById('successMessage').classList.remove('hidden');
+                document.getElementById('successMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                document.getElementById('successMessage').classList.add('hidden');
+            }
+
+            // Save progress to localStorage
+            saveProgress();
+        }
+
+        // Section collapse/expand
+        function toggleSection(header) {
+            const card = header.closest('.section-card');
+            card.classList.toggle('collapsed');
+        }
+
+        function expandAll() {
+            document.querySelectorAll('.section-card').forEach(card => {
+                card.classList.remove('collapsed');
+            });
+        }
+
+        function collapseAll() {
+            document.querySelectorAll('.section-card').forEach(card => {
+                card.classList.add('collapsed');
+            });
+        }
+
+        // Reset functionality
+        function resetAll() {
+            if (confirm('Are you sure you want to reset all checkboxes? This will clear all your progress.')) {
+                document.querySelectorAll('.checkbox-custom').forEach(cb => {
+                    cb.checked = false;
+                });
+                updateProgress();
+                localStorage.removeItem('merchantCenterChecklist');
+            }
+        }
+
+        // Save progress to localStorage
+        function saveProgress() {
+            const checkboxes = document.querySelectorAll('.checkbox-custom');
+            const progress = [];
+            checkboxes.forEach((cb, index) => {
+                progress.push(cb.checked);
+            });
+            localStorage.setItem('merchantCenterChecklist', JSON.stringify(progress));
+        }
+
+        // Load progress from localStorage
+        function loadProgress() {
+            const saved = localStorage.getItem('merchantCenterChecklist');
+            if (saved) {
+                const progress = JSON.parse(saved);
+                const checkboxes = document.querySelectorAll('.checkbox-custom');
+                checkboxes.forEach((cb, index) => {
+                    if (progress[index]) {
+                        cb.checked = true;
+                    }
+                });
+                updateProgress();
+            }
+        }
+
+        // Export progress
+        function exportProgress() {
+            const checkboxes = document.querySelectorAll('.checkbox-custom');
+            const sections = document.querySelectorAll('.section-card');
+            
+            let report = 'GOOGLE MERCHANT CENTER COMPLIANCE CHECKLIST REPORT\n';
+            report += '='.repeat(60) + '\n\n';
+            report += 'Generated: ' + new Date().toLocaleString() + '\n\n';
+            
+            const total = checkboxes.length;
+            const checked = document.querySelectorAll('.checkbox-custom:checked').length;
+            const percentage = Math.round((checked / total) * 100);
+            
+            report += `Progress: ${checked}/${total} items completed (${percentage}%)\n\n`;
+            report += '='.repeat(60) + '\n\n';
+            
+            sections.forEach(section => {
+                const title = section.querySelector('h3').textContent;
+                report += `${title}\n`;
+                report += '-'.repeat(60) + '\n';
+                
+                const items = section.querySelectorAll('.glass.rounded-xl');
+                items.forEach(item => {
+                    const checkbox = item.querySelector('.checkbox-custom');
+                    const itemTitle = item.querySelector('h4').textContent;
+                    const status = checkbox.checked ? '[✓]' : '[ ]';
+                    report += `${status} ${itemTitle}\n`;
+                });
+                report += '\n';
+            });
+            
+            // Download as text file
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'merchant-center-compliance-report.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProgress();
+            updateProgress();
+            
+            // Collapse all sections by default except first one for better initial view
+            const cards = document.querySelectorAll('.section-card');
+            cards.forEach((card, index) => {
+                if (index > 0) {
+                    card.classList.add('collapsed');
+                }
+            });
+        });
+
+        // Auto-save on checkbox change
+        document.querySelectorAll('.checkbox-custom').forEach(cb => {
+            cb.addEventListener('change', updateProgress);
+        });
+    </script>
+</body>
+</html>
